@@ -1,6 +1,6 @@
 // Same HTTP contract as Spring for the hosted demo. One bounded, private workspace.
 // The ETag protects the whole read/modify/write cycle, including grant changes.
-import {get,put} from '@vercel/blob'
+import {get,put,head} from '@vercel/blob'
 import {randomUUID} from 'node:crypto'
 const key='paperdesk/workspace.json'
 const members=['maya','leo','nina']
@@ -16,9 +16,15 @@ export default async function handler(req,res){
   const newId=randomUUID()
   for(let attempt=0;attempt<3;attempt++){
    try{
+    // Read the canonical storage validator before the body. A compressed
+    // GET representation may have a different HTTP validator.
+    const current=method==='GET'?null:await head(key).catch(e=>{
+      if(e.constructor.name==='BlobNotFoundError')return null
+      throw e
+    })
     const file=await get(key,{access:'private',useCache:false})
     const docs=file?JSON.parse(await new Response(file.stream).text()):[]
-    if(file&&!file.blob?.etag)throw new Error('Missing storage version')
+    if(method!=='GET' && !!file!==!!current)throw new Error('Conflict')
     const canSee=d=>d.owner===user||d.editors.includes(user)
     if(!path&&method==='GET'){
       return res.json(docs.filter(canSee).map(visible).sort((a,b)=>b.edited.localeCompare(a.edited)))
@@ -49,8 +55,8 @@ export default async function handler(req,res){
     }
     const json=JSON.stringify(docs)
     if(Buffer.byteLength(json)>3000000)return fail(413)
-    await put(key,json,{access:'private',addRandomSuffix:false,contentType:'application/json',
-      ...(file?{allowOverwrite:true,ifMatch:file.blob.etag}:{})})
+    await put(key,json,{access:'private',addRandomSuffix:false,contentType:'application/octet-stream',
+      ...(file?{allowOverwrite:true,ifMatch:current.etag}:{})})
     return res.status(method==='POST'?201:200).json(section?null:visible(doc))
    }catch(e){
     const conflict=/Precondition|Conflict|412|etag mismatch/i.test(e.name+' '+e.message)
