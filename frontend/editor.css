@@ -28,3 +28,16 @@
   .tiptap p::before{content:none!important}
   h1,h2{break-after:avoid}
 }
+.tiptap:focus-visible{outline:2px solid #4b897c;outline-offset:2px;border-radius:5px}
+.tiptap{scroll-margin-top:115px}
+.bar button{min-width:36px;min-height:38px}
+.bar button[aria-pressed=true]{box-shadow:inset 0 -2px var(--teal)}
+@media(max-width:530px){
+  .bar{display:grid;grid-template-columns:repeat(5,44px);gap:0 10px}
+  .bar button:nth-child(n){margin:0;min-height:42px}
+  .title input{font-size:16px}
+  .editor .row button{min-height:42px}
+  .editor header .row{padding:0 2%}
+}
+@media print{.tiptap:focus-visible{outline:0}}
+

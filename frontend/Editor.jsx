@@ -19,7 +19,7 @@ const actions=[
 function Toolbar({editor}){
   const active=useEditorState({editor,selector:({editor:e})=>
     actions.map(([,,,mark,opts])=>mark?e.isActive(mark,opts):false)})
-  return <div className="bar" role="toolbar" aria-label="Formatting">
+  return <div className="bar" role="group" aria-label="Formatting">
     {actions.map(([label,Icon,method,mark,opts],i)=>
       <button key={label} type="button" title={label} aria-label={label}
         className={active[i]?'on':''} aria-pressed={mark?active[i]:undefined}
@@ -42,7 +42,7 @@ export default function Editor({user,doc,close}){
   })
   async function save(){
     if(lock.current||!dirty)return
-    if(!title.trim()){warn('Give the document a title before saving.');return}
+    if(!title.trim()){document.querySelector('.title input')?.focus();warn('Give the document a title before saving.');return}
     lock.current=true;setSaving(true);warn('')
     const snapshot=version.current
     try{
@@ -61,7 +61,7 @@ export default function Editor({user,doc,close}){
     return ()=>{window.removeEventListener('beforeunload',protect);window.removeEventListener('keydown',shortcut)}
   })
   function leave(){if(!dirty||confirm('Discard unsaved edits?'))close()}
-  return <div className="editor">
+  return <main className="editor">
     <header><div className="row">
       <button disabled={saving} onClick={leave} aria-label="Back to documents" title="Back to documents"><ArrowLeft/></button>
       <div className="title">
@@ -70,11 +70,11 @@ export default function Editor({user,doc,close}){
         <small>{doc.owner===user?'Owned by me':'From '+people[doc.owner]} · <span role="status">{saving?'Saving…':dirty?'Unsaved changes':'Saved'}</span></small>
       </div>
       {doc.owner===user&&<Access id={doc.id} user={user}/>}
-      <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>Save</button>
+      <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>{error&&dirty?'Retry':'Save'}</button>
     </div></header>
     {editor&&<Toolbar editor={editor}/>}
     {dirty&&doc.owner===user&&<div className="save-hint">Save to share your latest changes · Ctrl / ⌘ + S</div>}
     {error&&<div role="alert">{error}</div>}
     <div className="paper"><h1 className="print-title">{title}</h1><EditorContent editor={editor}/></div>
-  </div>
+  </main>
 }

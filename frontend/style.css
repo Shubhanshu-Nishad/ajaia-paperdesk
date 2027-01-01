@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{font:15px "Segoe UI",Arial,sans-serif;color:#222d34;background:#f7f8fa;--ink:#202d35;--teal:#0b7164;--line:#dfe5e8}
+:root{font:15px/1.45 system-ui,'Segoe UI',sans-serif;color:#222d34;background:#f5f7f6;--ink:#202d35;--teal:#0b7164;--line:#dfe5e8}
 body,h1,h2,h3,p{margin:0}
 button,select,input{font:inherit;color:inherit}
 button,select{cursor:pointer}
@@ -22,7 +22,7 @@ select{font-size:14px;font-weight:600;appearance:none;background:none;border:0;p
 .account svg{position:absolute;right:0;pointer-events:none}
 .hero{margin:52px 0 32px}
 .eyebrow{font-size:11px;color:var(--teal);font-weight:bold;letter-spacing:2px}
-h1{font-size:38px;letter-spacing:-1.5px;margin-top:5px}
+h1{font-size:clamp(32px,4vw,44px);line-height:1.1;letter-spacing:-1.5px;margin-top:5px}
 .primary,.outline{padding:12px 18px;background:var(--teal);color:white;box-shadow:0 2px 3px #1727240b}
 .primary:hover{background:#085c52}
 .outline{background:white;color:var(--ink);border:1px solid #d2dadd}
@@ -37,10 +37,10 @@ em{font:12px Arial;padding:2px 5px;background:#ffffffa1;border-radius:6px}
 .card{display:block;text-align:left;background:white;border:1px solid var(--line);padding:22px;border-radius:15px;box-shadow:0 2px 4px #17272406}
 .card:hover{background:white;border-color:#77a59c;box-shadow:0 7px 16px #27352c0c}
 .card i{color:#126e5f;background:#e5f4ee}
-.card .row>svg{color:#8a979e}
+.card .row>svg{color:#637a78}
 .card h3{margin:21px 0 7px;font-size:18px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .card p{font:14px/1.6 "Segoe UI",sans-serif;color:#62717a;height:45px;overflow:hidden;overflow-wrap:anywhere}
-.meta,footer{font:13px "Segoe UI",sans-serif;color:#67747d;border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+.meta,footer{font:13px "Segoe UI",sans-serif;color:#53656d;border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
 footer{border:0;text-align:center;padding:18px 0 36px}
 .empty{text-align:center;padding:65px 12px;border:1px dashed #cad5d5;border-radius:16px;background:#ffffff91}
 .art{margin:0 auto 28px;background:#fefefe;border:1px solid #d2e1df;box-shadow:-7px 5px #c7e9da,7px -5px #fae4c2;color:var(--teal);height:78px;width:64px;transform:rotate(-6deg)}
@@ -49,3 +49,25 @@ footer{border:0;text-align:center;padding:18px 0 36px}
 [role=alert]{background:#ffeae2;color:#902f17;border-radius:9px;padding:12px;margin:12px auto}
 @media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}nav{width:100%;overflow:auto}nav button{white-space:nowrap}.search{flex:1}.search input{width:100%}}
 @media(max-width:600px){.hero{align-items:start;flex-direction:column;margin:28px 0 20px}.grid{grid-template-columns:1fr}.account small,nav svg{display:none}.logo{font-size:20px;gap:6px}nav button{padding:9px 6px;font-size:12px}.actions{gap:6px}.primary,.outline{padding:10px 12px}}
+.tag{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#136257;margin-right:auto}
+.shared .tag{color:#68439a}
+.card.shared i{background:#f0ebfb;color:#6d4c98}
+.card h3{letter-spacing:-.4px;font-size:20px}
+.card p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card:focus-visible,.search:focus-within,select:focus-visible{outline:3px solid #177b6e;outline-offset:3px}
+.search:focus-within input{outline:0}
+:focus-visible{outline-color:#177b6e}
+@media (prefers-reduced-motion:no-preference){
+  button{transition:background-color .14s ease,box-shadow .14s ease}
+  .card{transition:transform .16s ease,box-shadow .16s ease}
+  .card:hover{transform:translateY(-2px)}
+}
+@media(max-width:650px){
+  nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  nav button{white-space:normal;min-height:46px;line-height:1.2;gap:3px}
+  .hero{gap:20px}
+  .search input,select{font-size:16px}
+  .account select{max-width:125px}
+}
+@media(pointer:coarse){button,select{min-height:44px}}
+

@@ -69,25 +69,26 @@ function App(){
           <button className="primary" disabled={busy} onClick={()=>create()}><Plus/>New document</button>
         </div>
       </div>
-      <div className="row tools"><nav>{tabs.map(([label,Icon,list])=>
+      <div className="row tools"><nav aria-label="Document filters">{tabs.map(([label,Icon,list])=>
         <button key={label} aria-pressed={filter===label} onClick={()=>filterBy(label)}><Icon/>{label}<em>{list.length}</em></button>)}</nav>
         <label className="search"><Search/><input type="search" placeholder="Search by title" aria-label="Search by title" value={query} onChange={e=>search(e.target.value)}/></label>
         <button title="Refresh" aria-label="Refresh" disabled={busy} onClick={()=>load()}><RefreshCw/></button>
       </div>
       {error&&<p role="alert">{error} <button onClick={()=>load()}>Retry</button></p>}
-      {busy?<div className="empty">Working…</div>:<div className="grid">{shown.map(doc=>
-        <button key={doc.id} className="card" onClick={()=>open(doc)}>
-          <div className="row"><i><FileText/></i><ArrowUpRight/></div>
+      {busy?<div className="empty" role="status">Opening workspace…</div>:<div className="grid">{shown.map(doc=>
+        <button key={doc.id} className={'card '+(doc.owner===user?'mine':'shared')} onClick={()=>open(doc)}>
+          <div className="row"><i>{doc.owner===user?<FileText/>:<Users/>}</i>
+            <span className="tag">{doc.owner===user?'Mine':'Shared'}</span><ArrowUpRight/></div>
           <h3>{doc.title}</h3><p>{preview(JSON.parse(doc.content))||'Empty document'}</p>
           <div className="row meta"><span>{doc.owner===user?'Owned by me':'From '+people[doc.owner]}</span>
-            {new Date(doc.edited).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</div>
+            <time dateTime={doc.edited}>Edited {new Date(doc.edited).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time></div>
         </button>)}</div>}
       {!busy&&!shown.length&&!error&&<div className="empty"><div className="art"><FileText/></div>
         <h2>{query?'No matching documents':filter==='Shared with me'?'Nothing shared yet':'Start with a blank page'}</h2>
         <p>{query?'Try a different title.':filter==='Shared with me'?'Documents shared by other demo users will appear here.':'Create a document, then invite someone to edit it.'}</p>
-        {!query&&filter!=='Shared with me'&&<button className="primary" onClick={()=>create()}><Plus/>Create a document</button>}
+        {!query&&filter!=='Shared with me'&&<button className="outline" onClick={()=>create()}><Plus/>Create a document</button>}
       </div>}
-      <footer>Shared demo workspace · Use sample content only. Anyone can switch accounts.</footer>
+      <footer>Demo workspace · Anyone can switch accounts. Use sample content only.</footer>
     </main>
   </>
 }
