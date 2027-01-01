@@ -1,7 +1,7 @@
 import Editor from './Editor'
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {FileText,Plus,Search,Layers,Users,Files,ArrowUpRight,ChevronDown,RefreshCw,PenLine} from 'lucide-react'
+import {FileText,Plus,Search,Layers,Users,Files,Upload,ArrowUpRight,ChevronDown,RefreshCw,PenLine} from 'lucide-react'
 import {people,api,blank,preview} from './api'
 import './style.css'
 
@@ -28,6 +28,24 @@ function App(){
       setDocs([doc,...docs]);open(doc)
     })
   }
+  const picker=useRef()
+  async function importFile(e){
+    const file=e.target.files[0]
+    e.target.value=''
+    if(!file)return
+    if(!/\.txt$/i.test(file.name)||file.size>100*1024||!file.size){
+      warn('Choose a nonempty UTF-8 .txt file up to 100 KB.');return
+    }
+    try{
+      const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+      if(!text.trim()||text.includes('\0'))throw Error()
+      const lines=text.split(/\r\n?|\n/)
+      if(lines.length>2500){warn('Please use a file with 2,500 lines or fewer.');return}
+      const paragraphs=lines.map(line=>line?
+        {type:'paragraph',content:[{type:'text',text:line}]}:{type:'paragraph'})
+      create(file.name.slice(0,-4).trim().slice(0,120)||'Imported document',{type:'doc',content:paragraphs})
+    }catch{warn('This file could not be read. Choose a nonempty UTF-8 text file.')}
+  }
   const tabs=[['All documents',Layers,docs],['My documents',Files,docs.filter(d=>d.owner===user)],
     ['Shared with me',Users,docs.filter(d=>d.owner!==user)]]
   const shown=tabs.find(t=>t[0]===filter)[2].filter(d=>d.title.toLowerCase().includes(query.toLowerCase()))
@@ -45,6 +63,8 @@ function App(){
       <div className="row hero"><div><div className="eyebrow">WORKSPACE</div>
         <h1>Documents</h1></div>
         <div className="actions">
+          <input ref={picker} type="file" hidden accept=".txt,text/plain" onChange={importFile}/>
+          <button disabled={busy} className="outline" title="UTF-8 · 100 KB maximum" onClick={()=>picker.current.click()}><Upload/>Import .txt</button>
           <button className="primary" disabled={busy} onClick={()=>create()}><Plus/>New document</button>
         </div>
       </div>
