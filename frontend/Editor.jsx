@@ -1,8 +1,8 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {EditorContent,useEditor,useEditorState} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import {Printer,Download,ArrowLeft,Save,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered,MessageSquare,Send,Trash2} from 'lucide-react'
-import {api,comments,people} from './api'
+import {Printer,Download,History,ArrowLeft,Save,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered,MessageSquare,Send,Trash2,Check} from 'lucide-react'
+import {api,comments,versions,people} from './api'
 import './editor.css'
 import Access from './Access'
 
@@ -49,8 +49,8 @@ function markdown(node){
 export default function Editor({user,doc,close}){
   const [title,setTitle]=useState(doc.title),[dirty,change]=useState(false)
   const [saving,setSaving]=useState(false),[error,warn]=useState('')
-  const [commentItems,setCommentItems]=useState([])
-  const [comment,setComment]=useState(''),[showComments,setShowComments]=useState(false)
+  const [commentItems,setCommentItems]=useState([]),[history,setHistory]=useState([])
+  const [comment,setComment]=useState(''),[suggestion,setSuggestion]=useState(false),[showComments,setShowComments]=useState(false),[showHistory,setShowHistory]=useState(false)
   const revision=useRef(doc.revision),version=useRef(0),lock=useRef(false)
   function modified(){version.current++;change(true)}
   const editor=useEditor({
@@ -80,8 +80,10 @@ export default function Editor({user,doc,close}){
     return ()=>{window.removeEventListener('beforeunload',protect);window.removeEventListener('keydown',shortcut)}
   })
   function leave(){if(!dirty||confirm('Discard unsaved edits?'))close()}
-  useEffect(()=>{comments(user,doc.id).then(setCommentItems).catch(e=>warn(e.message))},[user,doc.id])
-  async function addComment(e){e.preventDefault();const text=comment.trim();if(!text)return;try{const next=await comments(user,doc.id,'POST','',{body:text});setCommentItems(items=>[...items,next]);setComment('')}catch(e){warn(e.message)}}
+  useEffect(()=>{comments(user,doc.id).then(setCommentItems).catch(e=>warn(e.message));versions(user,doc.id).then(setHistory).catch(()=>{})},[user,doc.id])
+  async function addComment(e){e.preventDefault();const text=comment.trim();if(!text)return;try{const next=await comments(user,doc.id,'POST','',{body:(suggestion?'[Suggestion] ':'')+text});setCommentItems(items=>[...items,next]);setComment('');setSuggestion(false)}catch(e){warn(e.message)}}
+  async function restore(version){if(!confirm('Restore this saved version? Your current unsaved changes will be replaced.'))return;try{const saved=await api(user,'/'+doc.id,'PUT',{title:version.title,content:JSON.parse(version.content),revision:revision.current});editor.commands.setContent(JSON.parse(saved.content));setTitle(saved.title);revision.current=saved.revision;change(false);setHistory(await versions(user,doc.id))}catch(e){warn(e.message)}}
+  async function acceptSuggestion(item){const text=item.body.replace(/^\[Suggestion\]\s*/,'');editor.chain().focus().insertContent(text).run();await removeComment(item.id);change(true)}
   async function removeComment(id){try{await comments(user,doc.id,'DELETE',id);setCommentItems(items=>items.filter(item=>item.id!==id))}catch(e){warn(e.message)}}
   function exportDocument(format){
     const safe=(title.trim()||'document').replace(/[\\/:*?"<>|]/g,'-')
@@ -98,6 +100,7 @@ export default function Editor({user,doc,close}){
         <small>{doc.owner===user?'Owned by me':'From '+people[doc.owner]} · <span role="status">{saving?'Saving…':dirty?'Unsaved changes':'Saved'}</span></small>
       </div>
       {doc.owner===user&&<Access id={doc.id} user={user}/>}
+      <button className={showHistory?'on':''} aria-label="Version history" title="Version history" onClick={()=>setShowHistory(!showHistory)}><History/></button>
       <div className="export-actions"><button aria-label="Export document" title="Export document"><Download/></button><div className="export-menu"><button onClick={()=>exportDocument('txt')}>Download .txt</button><button onClick={()=>exportDocument('json')}>Download .json</button><button onClick={()=>exportDocument('md')}>Download Markdown</button></div></div>
       <button className={showComments?'on':''} aria-pressed={showComments} title="Comments" aria-label="Comments" onClick={()=>setShowComments(!showComments)}><MessageSquare/>{commentItems.length>0&&<span className="comment-count">{commentItems.length}</span>}</button>
       <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>{error&&dirty?'Retry':'Save'}</button>
@@ -105,10 +108,11 @@ export default function Editor({user,doc,close}){
     {editor&&<Toolbar editor={editor}/>}
     {dirty&&doc.owner===user&&<div className="save-hint">Save to share your latest changes · Ctrl / ⌘ + S</div>}
     {error&&<div role="alert">{error}</div>}
-    <div className={showComments?'editor-layout with-comments':'editor-layout'}><div className="paper"><h1 className="print-title">{title}</h1><EditorContent editor={editor}/></div>
+    <div className={(showComments||showHistory)?'editor-layout with-comments':'editor-layout'}><div className="paper"><h1 className="print-title">{title}</h1><EditorContent editor={editor}/></div>
+      {showHistory&&<aside className="comments history-panel" aria-label="Version history"><div className="comments-head"><div><b>Version history</b><small>Previous saved versions</small></div><span>{history.length}</span></div><div className="comment-list">{!history.length?<p className="comment-empty">No previous versions yet. Save an edit to create one.</p>:history.map(v=><article className="comment" key={v.id}><div className="comment-author"><b>Revision {v.revision}</b><time>{new Date(v.created).toLocaleString()}</time></div><p>{v.title}</p><button className="outline" onClick={()=>restore(v)}>Restore</button></article>)}</div></aside>}
       {showComments&&<aside className="comments" aria-label="Comments"><div className="comments-head"><div><b>Comments</b><small>Shared review notes</small></div><span>{commentItems.length}</span></div>
-        <div className="comment-list">{commentItems.length===0?<p className="comment-empty">No comments yet. Add one to start a review.</p>:commentItems.map(item=><article className="comment" key={item.id}><div className="comment-author"><b>{people[item.author]||item.author}</b><time>{new Date(item.created).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time>{item.author===user&&<button aria-label={'Delete comment by '+item.author} onClick={()=>removeComment(item.id)}><Trash2/></button>}</div><p>{item.body}</p></article>)}</div>
-        <form className="comment-form" onSubmit={addComment}><textarea aria-label="New comment" placeholder="Leave a review note…" maxLength={500} value={comment} onChange={e=>setComment(e.target.value)}/><button className="primary" disabled={!comment.trim()}><Send/>Add comment</button></form>
+        <div className="comment-list">{commentItems.length===0?<p className="comment-empty">No comments yet. Add one to start a review.</p>:commentItems.map(item=><article className="comment" key={item.id}><div className="comment-author"><b>{people[item.author]||item.author}</b><time>{new Date(item.created).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time>{item.author===user&&<button aria-label={'Delete comment by '+item.author} onClick={()=>removeComment(item.id)}><Trash2/></button>}</div><p>{item.body}</p>{item.body.startsWith('[Suggestion]')&&<button className="outline" onClick={()=>acceptSuggestion(item)}><Check/>Accept suggestion</button>}</article>)}</div>
+        <form className="comment-form" onSubmit={addComment}><label className="suggestion-toggle"><input type="checkbox" checked={suggestion} onChange={e=>setSuggestion(e.target.checked)}/> Suggestion mode</label><textarea aria-label="New comment" placeholder={suggestion?'Describe text to insert…':'Leave a review note…'} maxLength={500} value={comment} onChange={e=>setComment(e.target.value)}/><button className="primary" disabled={!comment.trim()}><Send/>{suggestion?'Add suggestion':'Add comment'}</button></form>
       </aside>}
     </div>
   </main>

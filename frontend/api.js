@@ -21,6 +21,11 @@ export async function comments(user, documentId, method='GET', commentId='', bod
   if(!response.ok) throw new Error(response.status===403?'You do not have access to this document.':'Could not update comments.')
   const text=await response.text();return text?JSON.parse(text):null
 }
+export async function versions(user, documentId) {
+  const response=await fetch(base+'/api/documents/'+documentId+'/versions',{headers:{'X-User':user},cache:'no-store'})
+  if(!response.ok) throw new Error('Could not load version history.')
+  return response.json()
+}
 export function preview(node) {
   if (node.text) return node.text
   return (node.content||[]).map(preview).join(node.type==='paragraph'?'':' ')
