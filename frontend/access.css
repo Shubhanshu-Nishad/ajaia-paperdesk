@@ -1,0 +1,9 @@
+dialog{border:none;border-radius:18px;padding:24px;width:min(440px,96vw);color:var(--ink);box-shadow:0 20px 60px #151e2b26}
+dialog::backdrop{background:#18262e65;backdrop-filter:blur(3px)}
+dialog p{font-size:14px;line-height:1.55;color:#5a6972;margin:12px 0 22px}
+.person{border-top:1px solid var(--line);min-height:64px;font-size:14px}
+.person small{margin-left:auto;color:var(--teal)}
+.person button{padding:8px;font-size:13px}
+dialog>.primary{margin-top:12px;width:100%}
+.editor header dialog .row{height:auto;padding:0}
+@media(max-width:490px){dialog{padding:16px}.editor header .title small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}}

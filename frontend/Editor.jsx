@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit'
 import {ArrowLeft,Save,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered} from 'lucide-react'
 import {api,people} from './api'
 import './editor.css'
+import Access from './Access'
 
 const actions=[
   ['Undo',Undo2,'undo'],['Redo',Redo2,'redo'],
@@ -67,6 +68,7 @@ export default function Editor({user,doc,close}){
           onChange={e=>{setTitle(e.target.value);modified()}}/>
         <small>{doc.owner===user?'Owned by me':'From '+people[doc.owner]} · <span role="status">{saving?'Saving…':dirty?'Unsaved changes':'Saved'}</span></small>
       </div>
+      {doc.owner===user&&<Access id={doc.id} user={user}/>}
       <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>Save</button>
     </div></header>
     {editor&&<Toolbar editor={editor}/>}
