@@ -3,7 +3,6 @@
 A shared document editor for small handoffs, built for the Ajaia AI-Native Full Stack Developer assessment by Shubhanshu Nishad.
 
 [Open the live workspace](https://paperdesk-shubhanshu.vercel.app) -> https://paperdesk-shubhanshu.vercel.app
-[Source](https://github.com/Shubhanshu-Nishad/ajaia-paperdesk)
 
 ## Review in two minutes
 
