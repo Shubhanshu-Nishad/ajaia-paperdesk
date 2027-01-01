@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: paperdesk-api-shubhanshu
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: FRONTEND_ORIGIN
+        value: https://paperdesk-shubhanshu.vercel.app
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=55 -XX:+UseSerialGC"
+      - key: PGHOST
+        fromDatabase:
+          name: paperdesk-db
+          property: host
+      - key: PGPORT
+        value: "5432"
+      - key: PGDATABASE
+        value: paperdesk
+      - key: PGUSER
+        fromDatabase:
+          name: paperdesk-db
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: paperdesk-db
+          property: password
+
+databases:
+  - name: paperdesk-db
+    databaseName: paperdesk
+    plan: free
+    region: singapore
+    ipAllowList: []
