@@ -7,3 +7,4 @@ dialog p{font-size:14px;line-height:1.55;color:#5a6972;margin:12px 0 22px}
 dialog>.primary{margin-top:12px;width:100%}
 .editor header dialog .row{height:auto;padding:0}
 @media(max-width:490px){dialog{padding:16px}.editor header .title small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}}
+ .access-summary{background:#f1f7f5;border-radius:8px;padding:10px;color:#42615e;font-size:13px}

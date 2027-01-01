@@ -22,6 +22,7 @@ export default function Access({id,user}){
       <p>Editors can change the title and content. Only you can manage access.</p>
       {error&&<p role="alert">{error}</p>}
       {!list&&busy&&<p>Checking access…</p>}
+      {list&&<p className="access-summary">{list.length?`Shared with ${list.map(person=>people[person]).join(', ')}`:'Private · no editors yet'}</p>}
       {list&&Object.entries(people).map(([person,name])=>
         <div className="row person" key={person}>
           <strong>{name}</strong>

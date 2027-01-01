@@ -55,3 +55,4 @@
 
 .export-actions{position:relative}.export-actions:hover .export-menu,.export-actions:focus-within .export-menu{display:grid}.export-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:145px;padding:6px;background:#fff;border:1px solid #dbe6e3;border-radius:10px;box-shadow:0 12px 28px #17203322}.export-menu button{border:0;background:none;text-align:left;padding:8px 10px;white-space:nowrap;color:#24383b}.export-menu button:hover{background:#f1f4f8}
 
+ .shortcut-help{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#17203366}.shortcut-help>div{background:#fff;border-radius:14px;padding:24px;min-width:280px;box-shadow:0 20px 60px #17203344}.shortcut-help h2{margin-top:0}.shortcut-help kbd{background:#eef2f4;border:1px solid #d5dde0;border-radius:4px;padding:2px 6px;font-size:12px}

@@ -50,7 +50,7 @@ export default function Editor({user,doc,close}){
   const [title,setTitle]=useState(doc.title),[dirty,change]=useState(false)
   const [saving,setSaving]=useState(false),[error,warn]=useState('')
   const [commentItems,setCommentItems]=useState([]),[history,setHistory]=useState([])
-  const [comment,setComment]=useState(''),[suggestion,setSuggestion]=useState(false),[showComments,setShowComments]=useState(false),[showHistory,setShowHistory]=useState(false)
+  const [comment,setComment]=useState(''),[suggestion,setSuggestion]=useState(false),[showComments,setShowComments]=useState(false),[showHistory,setShowHistory]=useState(false),[showHelp,setShowHelp]=useState(false)
   const revision=useRef(doc.revision),version=useRef(0),lock=useRef(false)
   function modified(){version.current++;change(true)}
   const editor=useEditor({
@@ -83,16 +83,14 @@ export default function Editor({user,doc,close}){
   function leave(){if(!dirty||confirm('Discard unsaved edits?'))close()}
   useEffect(()=>{comments(user,doc.id).then(setCommentItems).catch(e=>warn(e.message));versions(user,doc.id).then(setHistory).catch(()=>{})},[user,doc.id])
   async function addComment(e){e.preventDefault();const text=comment.trim();if(!text)return;try{const next=await comments(user,doc.id,'POST','',{body:(suggestion?'[Suggestion] ':'')+text});setCommentItems(items=>[...items,next]);setComment('');setSuggestion(false)}catch(e){warn(e.message)}}
-  async function restore(version){if(!confirm('Restore this saved version? Your current unsaved changes will be replaced.'))return;try{const saved=await api(user,'/'+doc.id,'PUT',{title:version.title,content:JSON.parse(version.content),revision:revision.current});editor.commands.setContent(JSON.parse(saved.content));setTitle(saved.title);revision.current=saved.revision;change(false);setHistory(await versions(user,doc.id))}catch(e){warn(e.message)}}
+  async function restore(version){if(!confirm('Restore this saved version? Your current unsaved changes will be replaced.'))return;try{const saved=await api(user,'/'+doc.id,'PUT',{title:version.title,content:JSON.parse(version.content),revision:revision.current});editor.commands.setContent(JSON.parse(saved.content));setTitle(saved.title);revision.current=saved.revision;change(false);setHistory(await versions(user,doc.id))}catch(e){warn(e.message+' The document may have changed; refresh history and try again.')}}
   async function acceptSuggestion(item){const text=item.body.replace(/^\[Suggestion\]\s*/,'');editor.chain().focus().insertContent(text).run();await removeComment(item.id);change(true)}
   async function deleteDocument(){if(!confirm(`Delete “${title}”? This cannot be undone.`))return;try{await api(user,'/'+doc.id,'DELETE');close()}catch(e){warn(e.message)}}
   async function duplicateDocument(){try{await api(user,'','POST',{title:`Copy of ${title}`.slice(0,120),content:editor.getJSON()});close()}catch(e){warn(e.message)}}
   async function removeComment(id){try{await comments(user,doc.id,'DELETE',id);setCommentItems(items=>items.filter(item=>item.id!==id))}catch(e){warn(e.message)}}
   function exportDocument(format){
     const safe=(title.trim()||'document').replace(/[\\/:*?"<>|]/g,'-')
-    if(format==='json') downloadFile(`${safe}.json`,'application/json',JSON.stringify({title:title.trim(),content:editor.getJSON()},null,2))
-    else if(format==='md') downloadFile(`${safe}.md`,'text/markdown;charset=utf-8',markdown(editor.getJSON()).trim()+'\n')
-    else downloadFile(`${safe}.txt`,'text/plain;charset=utf-8',editor.getText({blockSeparator:'\n\n'}))
+    try{if(format==='json') downloadFile(`${safe}.json`,'application/json',JSON.stringify({title:title.trim(),content:editor.getJSON()},null,2));else if(format==='md') downloadFile(`${safe}.md`,'text/markdown;charset=utf-8',markdown(editor.getJSON()).trim()+'\n');else downloadFile(`${safe}.txt`,'text/plain;charset=utf-8',editor.getText({blockSeparator:'\n\n'}))}catch(e){warn('Export failed. Please try again.')}
   }
   return <main className="editor">
     <header><div className="row">
@@ -104,6 +102,7 @@ export default function Editor({user,doc,close}){
       </div>
       {doc.owner===user&&<Access id={doc.id} user={user}/>}
       <button className={showHistory?'on':''} aria-label="Version history" title="Version history" onClick={()=>setShowHistory(!showHistory)}><History/></button>
+      <button aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={()=>setShowHelp(true)}>?</button>
       <div className="export-actions"><button aria-label="Export document" title="Export document"><Download/></button><div className="export-menu"><button onClick={()=>exportDocument('txt')}>Download .txt</button><button onClick={()=>exportDocument('json')}>Download .json</button><button onClick={()=>exportDocument('md')}>Download Markdown</button></div></div>
       <button className={showComments?'on':''} aria-pressed={showComments} title="Comments" aria-label="Comments" onClick={()=>setShowComments(!showComments)}><MessageSquare/>{commentItems.length>0&&<span className="comment-count">{commentItems.length}</span>}</button>
       <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>{error&&dirty?'Retry':'Save'}</button>
@@ -113,6 +112,7 @@ export default function Editor({user,doc,close}){
     {editor&&<Toolbar editor={editor}/>}
     {dirty&&doc.owner===user&&<div className="save-hint">Autosaving shortly · Ctrl / ⌘ + S to save now</div>}
     {error&&<div role="alert">{error}</div>}
+    {showHelp&&<div className="shortcut-help" role="dialog"><div><h2>Keyboard shortcuts</h2><p><kbd>Ctrl/⌘</kbd> + <kbd>S</kbd> Save document</p><p><kbd>Esc</kbd> Close dialogs</p><button className="primary" onClick={()=>setShowHelp(false)}>Close</button></div></div>}
     <div className={(showComments||showHistory)?'editor-layout with-comments':'editor-layout'}><div className="paper"><h1 className="print-title">{title}</h1><EditorContent editor={editor}/></div>
       {showHistory&&<aside className="comments history-panel" aria-label="Version history"><div className="comments-head"><div><b>Version history</b><small>Previous saved versions</small></div><span>{history.length}</span></div><div className="comment-list">{!history.length?<p className="comment-empty">No previous versions yet. Save an edit to create one.</p>:history.map(v=><article className="comment" key={v.id}><div className="comment-author"><b>Revision {v.revision}</b><time>{new Date(v.created).toLocaleString()}</time></div><p>{v.title}</p><button className="outline" onClick={()=>restore(v)}>Restore</button></article>)}</div></aside>}
       {showComments&&<aside className="comments" aria-label="Comments"><div className="comments-head"><div><b>Comments</b><small>Shared review notes</small></div><span>{commentItems.length}</span></div>
