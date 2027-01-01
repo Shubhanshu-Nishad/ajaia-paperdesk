@@ -13,6 +13,7 @@ No password or payment is required. Select Maya Chen, create a document or impor
 - ARCHITECTURE.md explains the data model, hosting decision, concurrency and constraints.
 - AI_WORKFLOW.md records how AI contributed and which assumptions changed.
 - SUBMISSION.md is this reviewer index.
+- Screenshots/ contains desktop and mobile examples.
 - LIVE_URL.txt contains the working product link.
 - Sample.txt is a text file for the import flow.
 - WALKTHROUGH_VIDEO.txt is the walkthrough link file.
@@ -21,6 +22,6 @@ No password or payment is required. Select Maya Chen, create a document or impor
 
 Create, rename, edit, save, reopen, search, text import, bold, italic, underline, headings, numbered and bulleted lists, owner-managed grants, shared editing and revocation. Print to PDF is available through the browser.
 
-The live service runs on Vercel Functions and private Blob storage. React also works locally against the included Spring Boot and PostgreSQL API. These environments hold different documents. The hosted workspace uses shared demo identities and is intended for sample data only.
+The live React frontend on Vercel calls [Spring Boot on Render](https://paperdesk-api-shubhanshu-z9wd.onrender.com/api/health) with Render PostgreSQL. Allow time for the free service to wake up. The alternate Vercel storage implementation is separate. The hosted workspace uses shared demo identities and is intended for sample data only.
 
 Manual saves and refreshes are required. There is no real-time merge, DOCX parser or password authentication. With another 2–4 hours the next priorities are verified sessions, request quotas and a save-as-copy flow for stale edits.

@@ -12,14 +12,14 @@ Maya imports a draft, grants Leo access, and reviews Leo’s saved changes. Nina
 
 ## Two implementations, separate data
 
-**Local and deployable Java backend.** Spring Boot uses JDBC with parameterized PostgreSQL statements. The documents table contains the owner, title, JSON as text, revision and last edit time. A composite primary key on grants_doc prevents duplicate shares. Save checks authorization and revision in the same SQL update. The health endpoint executes a database query.
+**Live and local Java backend.** Spring Boot uses JDBC with parameterized PostgreSQL statements. The documents table contains the owner, title, JSON as text, revision and last edit time. A composite primary key on grants_doc prevents duplicate shares. Save checks authorization and revision in the same SQL update. The health endpoint executes a database query. In production Vercel serves React, which calls the Render service over HTTPS. The service reaches Render Postgres using internal connection details. The public browser only receives the API origin.
 
-**Live review deployment.** Railway temporarily paused free and trial deployments during setup. A Vercel serverless function implements the same operations against one bounded JSON workspace in a private Blob store. Reads bypass the CDN. Conditional writes use the storage ETag to avoid silently losing another request’s update. The server rereads and rechecks permissions when retrying. The function returns a conflict for stale edits. Vercel hosts the production client and function together. No database secrets are shipped to the browser.
+**Earlier fallback deployment.** Railway temporarily paused free and trial deployments during setup. A Vercel serverless function implements the same operations against one bounded JSON workspace in a private Blob store. Reads bypass the CDN. Conditional writes use the storage ETag to avoid silently losing another request’s update. The server rereads and rechecks permissions when retrying. The function returns a conflict for stale edits. This alternate configuration hosts the client and function together. No database secrets are shipped to the browser.
 
-The shared workflow test runs against either implementation. The live adapter reads the full workspace per operation. It is suitable for a small demonstration and caps storage at 3 MB. A document is limited to 600,000 serialized characters and a title to 120. Large workspaces need paginated queries and per-document writes. There is no cross-store sync.
+The shared workflow test runs against either implementation. The fallback adapter reads the full workspace per operation. It is suitable for a small demonstration and caps storage at 3 MB. A document is limited to 600,000 serialized characters and a title to 120. Large workspaces need paginated queries and per-document writes. There is no cross-store sync.
 
 ## Scope and next steps
 
 The one stretch feature is print-friendly PDF export via the browser. Manual saving makes the write boundary visible. A plain-text import keeps file handling predictable and leaves DOCX conversion outside scope.
 
-With another 2–4 hours, prioritize signed sessions, per-user quotas and a recovery action that saves a conflicting draft as a new document. Before real use, consolidate on PostgreSQL, validate the entire editor schema on the server, add backups and implement audit logging.
+With another 2–4 hours, prioritize signed sessions, per-user quotas and a recovery action that saves a conflicting draft as a new document. Before real use, validate the entire editor schema on the server, add backups and implement audit logging.

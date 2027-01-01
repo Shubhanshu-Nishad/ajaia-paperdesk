@@ -16,7 +16,7 @@ No signup, credentials, payment or invitation email required. These are **simula
 
 ## Local development
 
-Requirements: Java 17, Maven 3.9, PostgreSQL, Node.js 22.12+ or 24 LTS and npm. The published frontend and local setup use separate data stores.
+Requirements: Java 17, Maven 3.9, PostgreSQL, Node.js 22.12+ or 24 LTS and npm. The live and local environments use separate PostgreSQL databases.
 
 In pgAdmin, create an empty database named `paperdesk` owned by your local PostgreSQL user. Start in the repository root. Use PowerShell and enter your local password at the hidden prompt.
 
@@ -47,7 +47,9 @@ Run `mvn package` inside backend and `npm run build` inside frontend for product
 
 ## Deployment
 
-The public demo uses a Vercel Vite project rooted at frontend, with a connected **private** Vercel Blob store providing BLOB_READ_WRITE_TOKEN to the function. Leave VITE_API_URL unset for this mode. The token must stay server-side. The function uses /api/store and the React client selects that route in production when no external origin is configured.
+Production uses the React client on Vercel with VITE_API_URL set to https://paperdesk-api-shubhanshu-z9wd.onrender.com. The Docker service runs Java 17 on Render with private Render PostgreSQL. [Check API health](https://paperdesk-api-shubhanshu-z9wd.onrender.com/api/health). The free web service may need time to wake up. If the first load fails, wait a minute and retry. The free database is scheduled to expire on January 31, 2027. The repository includes render.yaml for provisioning. Keep the production frontend origin exact, with no trailing slash.
+
+The earlier fallback can be deployed separately with a connected **private** Vercel Blob store providing BLOB_READ_WRITE_TOKEN to the function. Leave VITE_API_URL unset for this mode. The token must stay server-side. The function uses /api/store and the React client selects that route in production when no external origin is configured.
 
 To deploy the Java path, build backend/Dockerfile from the backend directory, supply PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD, PORT and FRONTEND_ORIGIN, and check /api/health. Set VITE_API_URL to the HTTPS service origin and rebuild the frontend. Changing backends does not migrate existing documents.
 
