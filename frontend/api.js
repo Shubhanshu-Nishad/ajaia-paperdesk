@@ -15,6 +15,12 @@ export async function api(user, path='', method='GET', data) {
   const text=await response.text()
   return text ? JSON.parse(text) : null
 }
+export async function comments(user, documentId, method='GET', commentId='', body) {
+  const path='/api/documents/'+documentId+'/comments'+(commentId?'/'+commentId:'')
+  const response=await fetch(base+path,{method,headers:{'X-User':user,'Content-Type':'application/json'},body:body&&JSON.stringify(body),cache:'no-store'})
+  if(!response.ok) throw new Error(response.status===403?'You do not have access to this document.':'Could not update comments.')
+  const text=await response.text();return text?JSON.parse(text):null
+}
 export function preview(node) {
   if (node.text) return node.text
   return (node.content||[]).map(preview).join(node.type==='paragraph'?'':' ')

@@ -12,3 +12,11 @@ create table if not exists grants_doc (
   recipient varchar(32) not null,
   primary key (document, recipient)
 );
+create table if not exists document_comments (
+  id uuid primary key,
+  document uuid references documents(id) on delete cascade,
+  author varchar(32) not null,
+  body varchar(500) not null,
+  created timestamptz not null default now()
+);
+create index if not exists comments_document on document_comments(document, created);

@@ -25,8 +25,39 @@ class Documents {
         }
     }
     record Document(UUID id, String owner, String title, String content, int revision, OffsetDateTime edited) {}
+    record Comment(UUID id, UUID document, String author, String body, OffsetDateTime created) {}
     private final JdbcClient db;
     Documents(JdbcClient db) { this.db = db; }
+
+    private void canRead(UUID id, User user) {
+        if (!db.sql("select exists(select 1 from documents where id=? and (owner=? or id in (select document from grants_doc where recipient=?)))")
+            .params(id,user.name(),user.name()).query(Boolean.class).single()) throw new ResponseStatusException(FORBIDDEN);
+    }
+
+    @GetMapping("/{id}/comments")
+    List<Comment> comments(@RequestHeader("X-User") User user, @PathVariable UUID id) {
+        canRead(id,user);
+        return db.sql("select * from document_comments where document=? order by created")
+            .param(id).query(Comment.class).list();
+    }
+
+    @PostMapping("/{id}/comments")
+    @ResponseStatus(CREATED)
+    Comment comment(@RequestHeader("X-User") User user, @PathVariable UUID id,
+                    @RequestBody @Valid CommentDraft draft) {
+        canRead(id,user);
+        return db.sql("insert into document_comments(id,document,author,body) values(?,?,?,?) returning *")
+            .params(UUID.randomUUID(),id,user.name(),draft.body().strip()).query(Comment.class).single();
+    }
+
+    record CommentDraft(@NotBlank @Size(max=500) String body) {}
+
+    @DeleteMapping("/{id}/comments/{commentId}")
+    void deleteComment(@RequestHeader("X-User") User user, @PathVariable UUID id, @PathVariable UUID commentId) {
+        canRead(id,user);
+        db.sql("delete from document_comments where id=? and document=? and author=?")
+            .params(commentId,id,user.name()).update();
+    }
 
     @GetMapping
     List<Document> list(@RequestHeader("X-User") User user) {

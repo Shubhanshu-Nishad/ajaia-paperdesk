@@ -2,7 +2,7 @@ import React,{useState,useEffect,useRef} from 'react'
 import {EditorContent,useEditor,useEditorState} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import {Printer,ArrowLeft,Save,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered,MessageSquare,Send,Trash2} from 'lucide-react'
-import {api,people} from './api'
+import {api,comments,people} from './api'
 import './editor.css'
 import Access from './Access'
 
@@ -32,7 +32,7 @@ function Toolbar({editor}){
 export default function Editor({user,doc,close}){
   const [title,setTitle]=useState(doc.title),[dirty,change]=useState(false)
   const [saving,setSaving]=useState(false),[error,warn]=useState('')
-  const [comments,setComments]=useState(()=>JSON.parse(localStorage.getItem('paper-comments-'+doc.id)||'[]'))
+  const [commentItems,setCommentItems]=useState([])
   const [comment,setComment]=useState(''),[showComments,setShowComments]=useState(false)
   const revision=useRef(doc.revision),version=useRef(0),lock=useRef(false)
   function modified(){version.current++;change(true)}
@@ -63,8 +63,9 @@ export default function Editor({user,doc,close}){
     return ()=>{window.removeEventListener('beforeunload',protect);window.removeEventListener('keydown',shortcut)}
   })
   function leave(){if(!dirty||confirm('Discard unsaved edits?'))close()}
-  function addComment(e){e.preventDefault();const text=comment.trim();if(!text)return;const next=[...comments,{id:crypto.randomUUID(),author:people[user],text,created:new Date().toISOString()}];setComments(next);localStorage.setItem('paper-comments-'+doc.id,JSON.stringify(next));setComment('')}
-  function removeComment(id){const next=comments.filter(item=>item.id!==id);setComments(next);localStorage.setItem('paper-comments-'+doc.id,JSON.stringify(next))}
+  useEffect(()=>{comments(user,doc.id).then(setCommentItems).catch(e=>warn(e.message))},[user,doc.id])
+  async function addComment(e){e.preventDefault();const text=comment.trim();if(!text)return;try{const next=await comments(user,doc.id,'POST','',{body:text});setCommentItems(items=>[...items,next]);setComment('')}catch(e){warn(e.message)}}
+  async function removeComment(id){try{await comments(user,doc.id,'DELETE',id);setCommentItems(items=>items.filter(item=>item.id!==id))}catch(e){warn(e.message)}}
   return <main className="editor">
     <header><div className="row">
       <button disabled={saving} onClick={leave} aria-label="Back to documents" title="Back to documents"><ArrowLeft/></button>
@@ -74,7 +75,7 @@ export default function Editor({user,doc,close}){
         <small>{doc.owner===user?'Owned by me':'From '+people[doc.owner]} · <span role="status">{saving?'Saving…':dirty?'Unsaved changes':'Saved'}</span></small>
       </div>
       {doc.owner===user&&<Access id={doc.id} user={user}/>}
-      <button className={showComments?'on':''} aria-pressed={showComments} title="Comments" aria-label="Comments" onClick={()=>setShowComments(!showComments)}><MessageSquare/>{comments.length>0&&<span className="comment-count">{comments.length}</span>}</button>
+      <button className={showComments?'on':''} aria-pressed={showComments} title="Comments" aria-label="Comments" onClick={()=>setShowComments(!showComments)}><MessageSquare/>{commentItems.length>0&&<span className="comment-count">{commentItems.length}</span>}</button>
       <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>{error&&dirty?'Retry':'Save'}</button>
     </div></header>
     {editor&&<Toolbar editor={editor}/>}
@@ -82,7 +83,7 @@ export default function Editor({user,doc,close}){
     {error&&<div role="alert">{error}</div>}
     <div className={showComments?'editor-layout with-comments':'editor-layout'}><div className="paper"><h1 className="print-title">{title}</h1><EditorContent editor={editor}/></div>
       {showComments&&<aside className="comments" aria-label="Comments"><div className="comments-head"><div><b>Comments</b><small>Shared review notes</small></div><span>{comments.length}</span></div>
-        <div className="comment-list">{comments.length===0?<p className="comment-empty">No comments yet. Add one to start a review.</p>:comments.map(item=><article className="comment" key={item.id}><div className="comment-author"><b>{item.author}</b><time>{new Date(item.created).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time><button aria-label={'Delete comment by '+item.author} onClick={()=>removeComment(item.id)}><Trash2/></button></div><p>{item.text}</p></article>)}</div>
+        <div className="comment-list">{commentItems.length===0?<p className="comment-empty">No comments yet. Add one to start a review.</p>:commentItems.map(item=><article className="comment" key={item.id}><div className="comment-author"><b>{people[item.author]||item.author}</b><time>{new Date(item.created).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time>{item.author===user&&<button aria-label={'Delete comment by '+item.author} onClick={()=>removeComment(item.id)}><Trash2/></button>}</div><p>{item.body}</p></article>)}</div>
         <form className="comment-form" onSubmit={addComment}><textarea aria-label="New comment" placeholder="Leave a review note…" maxLength={500} value={comment} onChange={e=>setComment(e.target.value)}/><button className="primary" disabled={!comment.trim()}><Send/>Add comment</button></form>
       </aside>}
     </div>
