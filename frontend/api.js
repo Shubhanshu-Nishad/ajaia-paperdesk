@@ -1,0 +1,21 @@
+export const people = {maya:'Maya Chen', leo:'Leo Park', nina:'Nina Shah'}
+export const blank = {type:'doc',content:[{type:'paragraph'}]}
+export const base = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(/\/$/,'')
+export async function api(user, path='', method='GET', data) {
+  const response = await fetch(base+'/api/documents'+path,{
+    method, headers:{'X-User':user,'Content-Type':'application/json'},
+    body:data && JSON.stringify(data), cache:'no-store'
+  })
+  if (!response.ok) throw new Error(({
+    403:'Only the owner can change access.',
+    409:'The document changed or access expired. Copy your work before reopening it.',
+    413:'Document too large. Shorten it and try again.',
+    400:'Check the title and document content.'
+  })[response.status] || 'Could not complete this request. Please retry.')
+  const text=await response.text()
+  return text ? JSON.parse(text) : null
+}
+export function preview(node) {
+  if (node.text) return node.text
+  return (node.content||[]).map(preview).join(node.type==='paragraph'?'':' ')
+}
