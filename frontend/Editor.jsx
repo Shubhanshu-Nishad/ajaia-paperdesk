@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {EditorContent,useEditor,useEditorState} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import {ArrowLeft,Save,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered} from 'lucide-react'
+import {Printer,ArrowLeft,Save,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered} from 'lucide-react'
 import {api,people} from './api'
 import './editor.css'
 import Access from './Access'
@@ -25,6 +25,7 @@ function Toolbar({editor}){
         className={active[i]?'on':''} aria-pressed={mark?active[i]:undefined}
         onMouseDown={e=>e.preventDefault()}
         onClick={()=>editor.chain().focus()[method](opts).run()}><Icon/></button>)}
+    <button title="Print or save as PDF" aria-label="Print or save as PDF" onClick={()=>window.print()}><Printer/></button>
   </div>
 }
 
@@ -72,7 +73,8 @@ export default function Editor({user,doc,close}){
       <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>Save</button>
     </div></header>
     {editor&&<Toolbar editor={editor}/>}
+    {dirty&&doc.owner===user&&<div className="save-hint">Save to share your latest changes · Ctrl / ⌘ + S</div>}
     {error&&<div role="alert">{error}</div>}
-    <div className="paper"><EditorContent editor={editor}/></div>
+    <div className="paper"><h1 className="print-title">{title}</h1><EditorContent editor={editor}/></div>
   </div>
 }

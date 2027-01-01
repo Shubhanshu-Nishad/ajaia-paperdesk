@@ -16,3 +16,15 @@
 .tiptap pre{white-space:pre-wrap}
 .tiptap p:only-child:has(>br:only-child)::before{content:'Start writing…';color:#868f95;pointer-events:none;float:left;height:0}
 @media(max-width:600px){.editor .row{gap:4px}.editor .row button{padding:9px}.editor .row button:not(:first-child) svg{display:none}.title input{font-size:15px}.title small{font-size:11px}.bar{gap:0}.bar button{padding:8px}.bar button:nth-child(n){margin:0}.tiptap{padding:7%}.paper{margin-top:10px}}
+.save-hint{text-align:center;color:#435961;font-size:13px;padding:10px 5px 0}
+.print-title{display:none}
+@media(max-width:390px){.bar button{padding:6px}}
+@media print{
+  .editor header,.bar,.editor [role=alert],.save-hint{display:none}
+  body,:root{background:white}
+  .paper{width:auto;margin:0;border:0;box-shadow:none}
+  .print-title{display:block;overflow-wrap:anywhere;margin:0 0 24px}
+  .tiptap{min-height:0;padding:0;font-size:12pt}
+  .tiptap p::before{content:none!important}
+  h1,h2{break-after:avoid}
+}
