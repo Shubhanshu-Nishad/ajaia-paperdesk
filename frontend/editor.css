@@ -41,3 +41,12 @@
 }
 @media print{.tiptap:focus-visible{outline:0}}
 
+/* Editor polish */
+.editor{min-height:100vh;background:linear-gradient(135deg,#f7faf9,#f3f6f4)}
+.editor header{position:sticky;top:0;z-index:3}.editor header .row{height:76px;max-width:1180px;margin:auto}
+.title input{font-size:19px;color:#173a37}.title small{color:#6a7b7d}.title span{font-weight:700;color:#0b7668}
+.bar{box-shadow:0 4px 14px #1c40370b;gap:6px}.bar button{border-radius:9px;color:#41575b}.bar button:hover{background:#e5f2ee}.bar button[aria-pressed=true]{background:#d9f0e9;color:#075e52;box-shadow:inset 0 -2px #087f70}
+.paper{margin-top:34px;border-color:#dbe6e3;box-shadow:0 18px 45px #1d40380e;border-radius:12px}.tiptap{min-height:72vh;padding:9% 11%;font-size:18px;line-height:1.75;color:#25363a}.tiptap h1{font-size:38px}.tiptap h2{font-size:28px}.tiptap blockquote{border-left:4px solid #8cc8bb;margin:1.2em 0;padding-left:1em;color:#617477}
+.save-hint{color:#6d7c7e}.editor [role=alert]{box-shadow:0 5px 16px #8d321e1a}
+@media(max-width:600px){.editor header .row{height:68px}.paper{margin-top:18px}.tiptap{min-height:76vh;font-size:16px}.tiptap h1{font-size:30px}.tiptap h2{font-size:24px}}
+
