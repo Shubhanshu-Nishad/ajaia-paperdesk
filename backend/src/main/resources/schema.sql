@@ -7,3 +7,8 @@ create table if not exists documents (
   edited timestamptz not null default now()
 );
 create index if not exists documents_owner on documents(owner, edited desc);
+create table if not exists grants_doc (
+  document uuid references documents(id) on delete cascade,
+  recipient varchar(32) not null,
+  primary key (document, recipient)
+);

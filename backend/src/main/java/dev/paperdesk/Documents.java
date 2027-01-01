@@ -30,8 +30,8 @@ class Documents {
 
     @GetMapping
     List<Document> list(@RequestHeader("X-User") User user) {
-        return db.sql("select * from documents where owner=? order by edited desc")
-            .param(user.name()).query(Document.class).list();
+        return db.sql("select * from documents where owner=? or id in (select document from grants_doc where recipient=?) order by edited desc")
+            .params(user.name(),user.name()).query(Document.class).list();
     }
 
     @PostMapping
@@ -46,8 +46,34 @@ class Documents {
     Document save(@RequestHeader("X-User") User user, @PathVariable UUID id, @Valid @RequestBody Draft draft) {
         return db.sql("""
             update documents set title=?, content=?, edited=now(), revision=revision+1
-            where id=? and revision=? and owner=? returning *
-            """).params(draft.title().strip(),draft.checkedContent(),id,draft.revision(),user.name())
+            where id=? and revision=? and (owner=? or id in (select document from grants_doc where recipient=?)) returning *
+            """).params(draft.title().strip(),draft.checkedContent(),id,draft.revision(),user.name(),user.name())
             .query(Document.class).optional().orElseThrow(() -> new ResponseStatusException(CONFLICT));
+    }
+
+    private void requireOwner(UUID id, User user) {
+        if (!db.sql("select exists(select 1 from documents where id=? and owner=?)")
+            .params(id,user.name()).query(Boolean.class).single()) throw new ResponseStatusException(FORBIDDEN);
+    }
+
+    @GetMapping("/{id}/editors")
+    List<String> editors(@RequestHeader("X-User") User user, @PathVariable UUID id) {
+        requireOwner(id,user);
+        return db.sql("select recipient from grants_doc where document=?")
+            .param(id).query(String.class).list();
+    }
+
+    @PutMapping("/{id}/editors/{person}")
+    void share(@RequestHeader("X-User") User user, @PathVariable UUID id, @PathVariable User person) {
+        requireOwner(id,user);
+        if (person == user) throw new ResponseStatusException(BAD_REQUEST);
+        db.sql("insert into grants_doc(document,recipient) values(?,?) on conflict do nothing")
+            .params(id,person.name()).update();
+    }
+
+    @DeleteMapping("/{id}/editors/{person}")
+    void revoke(@RequestHeader("X-User") User user, @PathVariable UUID id, @PathVariable User person) {
+        requireOwner(id,user);
+        db.sql("delete from grants_doc where document=? and recipient=?").params(id,person.name()).update();
     }
 }
