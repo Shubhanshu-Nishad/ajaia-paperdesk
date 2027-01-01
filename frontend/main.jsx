@@ -1,3 +1,4 @@
+import Editor from './Editor'
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {FileText,Plus,Search,Layers,Users,Files,ArrowUpRight,ChevronDown,RefreshCw,PenLine} from 'lucide-react'
@@ -30,6 +31,7 @@ function App(){
   const tabs=[['All documents',Layers,docs],['My documents',Files,docs.filter(d=>d.owner===user)],
     ['Shared with me',Users,docs.filter(d=>d.owner!==user)]]
   const shown=tabs.find(t=>t[0]===filter)[2].filter(d=>d.title.toLowerCase().includes(query.toLowerCase()))
+  if(active) return <Editor key={active.id} user={user} doc={active} close={()=>{open(null);load()}}/>
   return <>
     <header><div className="wrap row">
       <strong className="logo"><i><PenLine/></i>Paperdesk</strong>

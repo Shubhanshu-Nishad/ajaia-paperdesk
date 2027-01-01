@@ -1,0 +1,76 @@
+import React,{useState,useEffect,useRef} from 'react'
+import {EditorContent,useEditor,useEditorState} from '@tiptap/react'
+import StarterKit from '@tiptap/starter-kit'
+import {ArrowLeft,Save,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered} from 'lucide-react'
+import {api,people} from './api'
+import './editor.css'
+
+const actions=[
+  ['Undo',Undo2,'undo'],['Redo',Redo2,'redo'],
+  ['Heading 1',Heading1,'toggleHeading','heading',{level:1}],
+  ['Heading 2',Heading2,'toggleHeading','heading',{level:2}],
+  ['Bold',Bold,'toggleBold','bold'],['Italic',Italic,'toggleItalic','italic'],
+  ['Underline',Underline,'toggleUnderline','underline'],
+  ['Bulleted list',List,'toggleBulletList','bulletList'],
+  ['Numbered list',ListOrdered,'toggleOrderedList','orderedList']
+]
+
+function Toolbar({editor}){
+  const active=useEditorState({editor,selector:({editor:e})=>
+    actions.map(([,,,mark,opts])=>mark?e.isActive(mark,opts):false)})
+  return <div className="bar" role="toolbar" aria-label="Formatting">
+    {actions.map(([label,Icon,method,mark,opts],i)=>
+      <button key={label} type="button" title={label} aria-label={label}
+        className={active[i]?'on':''} aria-pressed={mark?active[i]:undefined}
+        onMouseDown={e=>e.preventDefault()}
+        onClick={()=>editor.chain().focus()[method](opts).run()}><Icon/></button>)}
+  </div>
+}
+
+export default function Editor({user,doc,close}){
+  const [title,setTitle]=useState(doc.title),[dirty,change]=useState(false)
+  const [saving,setSaving]=useState(false),[error,warn]=useState('')
+  const revision=useRef(doc.revision),version=useRef(0),lock=useRef(false)
+  function modified(){version.current++;change(true)}
+  const editor=useEditor({
+    extensions:[StarterKit.configure({link:false,heading:{levels:[1,2]}})],
+    content:JSON.parse(doc.content),
+    editorProps:{attributes:{'aria-label':'Document body',role:'textbox','aria-multiline':'true'}},
+    onUpdate:modified
+  })
+  async function save(){
+    if(lock.current||!dirty)return
+    if(!title.trim()){warn('Give the document a title before saving.');return}
+    lock.current=true;setSaving(true);warn('')
+    const snapshot=version.current
+    try{
+      const saved=await api(user,'/'+doc.id,'PUT',{
+        title:title.trim(),content:editor.getJSON(),revision:revision.current
+      })
+      revision.current=saved.revision
+      if(snapshot===version.current){setTitle(saved.title);change(false)}
+    }catch(e){warn(e.message)}finally{lock.current=false;setSaving(false)}
+  }
+  useEffect(()=>{
+    function protect(e){if(dirty){e.preventDefault();e.returnValue=true}}
+    function shortcut(e){if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save()}}
+    window.addEventListener('beforeunload',protect)
+    window.addEventListener('keydown',shortcut)
+    return ()=>{window.removeEventListener('beforeunload',protect);window.removeEventListener('keydown',shortcut)}
+  })
+  function leave(){if(!dirty||confirm('Discard unsaved edits?'))close()}
+  return <div className="editor">
+    <header><div className="row">
+      <button disabled={saving} onClick={leave} aria-label="Back to documents" title="Back to documents"><ArrowLeft/></button>
+      <div className="title">
+        <input aria-label="Document title" maxLength={120} value={title}
+          onChange={e=>{setTitle(e.target.value);modified()}}/>
+        <small>{doc.owner===user?'Owned by me':'From '+people[doc.owner]} · <span role="status">{saving?'Saving…':dirty?'Unsaved changes':'Saved'}</span></small>
+      </div>
+      <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>Save</button>
+    </div></header>
+    {editor&&<Toolbar editor={editor}/>}
+    {error&&<div role="alert">{error}</div>}
+    <div className="paper"><EditorContent editor={editor}/></div>
+  </div>
+}

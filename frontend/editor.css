@@ -1,0 +1,18 @@
+.editor header .row{padding:0 3%}
+.title{flex:1;min-width:0}
+.title input{display:block;width:100%;font-size:18px;font-weight:600;background:none;border:1px solid transparent;border-radius:6px;padding:4px 6px}
+.title input:hover{border-color:var(--line)}
+.title small{color:#5d6b74;padding-left:7px;font-size:12px}
+.bar{position:sticky;top:0;z-index:1;display:flex;justify-content:center;gap:4px;background:white;border-bottom:1px solid var(--line);padding:6px}
+.bar button:nth-child(3),.bar button:nth-child(5),.bar button:nth-child(8){margin-left:14px}
+.paper,.editor [role=alert]{width:min(850px,96%);margin:25px auto}
+.paper{background:white;border:1px solid var(--line);box-shadow:0 3px 12px #25303708;border-radius:5px}
+.tiptap{outline:none;min-height:75vh;padding:8% 10%;line-height:1.65;overflow-wrap:anywhere;font-size:17px}
+.tiptap p{margin:0 0 .75em}
+.tiptap h1,.tiptap h2{margin:.75em 0 .45em;line-height:1.2}
+.tiptap h1{font-size:32px}
+.tiptap li p{margin:0}
+.tiptap>:first-child{margin-top:0}
+.tiptap pre{white-space:pre-wrap}
+.tiptap p:only-child:has(>br:only-child)::before{content:'Start writing…';color:#868f95;pointer-events:none;float:left;height:0}
+@media(max-width:600px){.editor .row{gap:4px}.editor .row button{padding:9px}.editor .row button:not(:first-child) svg{display:none}.title input{font-size:15px}.title small{font-size:11px}.bar{gap:0}.bar button{padding:8px}.bar button:nth-child(n){margin:0}.tiptap{padding:7%}.paper{margin-top:10px}}
