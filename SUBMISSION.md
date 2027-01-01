@@ -20,8 +20,8 @@ No password or payment is required. Select Maya Chen, create a document or impor
 
 ## Coverage
 
-Create, rename, edit, save, reopen, search, text import, bold, italic, underline, headings, numbered and bulleted lists, owner-managed grants, shared editing and revocation. Print to PDF is available through the browser.
+Create, rename, edit, save, reopen, search, sorting, text import, rich formatting, autosave, duplicate, owner-managed grants, shared editing and revocation. Comments, suggestion mode, version history/restore, PDF/Markdown/TXT/JSON export, keyboard shortcuts, and trash/restore/permanent deletion are also available.
 
 The live React frontend on Vercel calls [Spring Boot on Render](https://paperdesk-api-shubhanshu-z9wd.onrender.com/api/health) with Render PostgreSQL. Allow time for the free service to wake up. The alternate Vercel storage implementation is separate. The hosted workspace uses shared demo identities and is intended for sample data only.
 
-Manual saves and refreshes are required. There is no real-time merge, DOCX parser or password authentication. With another 2–4 hours the next priorities are verified sessions, request quotas and a save-as-copy flow for stale edits.
+The hosted workspace uses simulated identities and is intended for sample data only. There is no real-time collaboration indicator, DOCX parser, password authentication, or advanced role-permission model.

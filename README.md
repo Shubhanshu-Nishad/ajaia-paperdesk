@@ -11,6 +11,8 @@ A shared document editor for small handoffs, built for the Ajaia AI-Native Full 
 3. Click **Share**, grant access to **Leo Park**, then click **Done**. Go back to the dashboard and switch to Leo. Open **Shared with me**, edit and save. Only the owner can grant access.
 4. Switch to **Nina Shah** to check that the document is absent. Return to Maya, review Leo’s update and remove his access. Refresh Leo’s list to verify removal.
 5. The printer icon opens the browser print dialog. Choose Save as PDF to export.
+6. Use Comments for review notes or enable Suggestion mode. Version history is available from the history button; Trash is available from the dashboard filter.
+7. The Export menu supports TXT, JSON and Markdown. The editor also supports duplicate, autosave and keyboard-shortcut help.
 
 No signup, credentials, payment or invitation email required. These are **simulated identities**. All visitors can switch accounts. Use synthetic content only. Saves are explicit and other users must reopen to see updates.
 
