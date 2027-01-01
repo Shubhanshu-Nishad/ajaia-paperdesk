@@ -26,6 +26,7 @@ class Documents {
     }
     record Document(UUID id, String owner, String title, String content, int revision, OffsetDateTime edited) {}
     record Comment(UUID id, UUID document, String author, String body, OffsetDateTime created) {}
+    record Version(UUID id, UUID document, String editor, String title, String content, int revision, OffsetDateTime created) {}
     private final JdbcClient db;
     Documents(JdbcClient db) { this.db = db; }
 
@@ -75,11 +76,20 @@ class Documents {
 
     @PutMapping("/{id}")
     Document save(@RequestHeader("X-User") User user, @PathVariable UUID id, @Valid @RequestBody Draft draft) {
+        db.sql("insert into document_versions(id,document,editor,title,content,revision) select ?,id,owner,title,content,revision from documents where id=?")
+            .params(UUID.randomUUID(),id).update();
         return db.sql("""
             update documents set title=?, content=?, edited=now(), revision=revision+1
             where id=? and revision=? and (owner=? or id in (select document from grants_doc where recipient=?)) returning *
             """).params(draft.title().strip(),draft.checkedContent(),id,draft.revision(),user.name(),user.name())
             .query(Document.class).optional().orElseThrow(() -> new ResponseStatusException(CONFLICT));
+    }
+
+    @GetMapping("/{id}/versions")
+    List<Version> versions(@RequestHeader("X-User") User user, @PathVariable UUID id) {
+        canRead(id,user);
+        return db.sql("select * from document_versions where document=? order by created desc limit 20")
+            .param(id).query(Version.class).list();
     }
 
     private void requireOwner(UUID id, User user) {

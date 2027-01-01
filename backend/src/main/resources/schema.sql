@@ -20,3 +20,9 @@ create table if not exists document_comments (
   created timestamptz not null default now()
 );
 create index if not exists comments_document on document_comments(document, created);
+create table if not exists document_versions (
+  id uuid primary key, document uuid references documents(id) on delete cascade,
+  editor varchar(32) not null, title varchar(120) not null, content text not null,
+  revision integer not null, created timestamptz not null default now()
+);
+create index if not exists versions_document on document_versions(document, created desc);
