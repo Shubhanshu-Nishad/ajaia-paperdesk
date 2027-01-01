@@ -13,9 +13,12 @@ export default async function handler(req,res){
   if(!members.includes(user))return fail(400)
   const path=req.query.path||''
   const method=req.method
-  try{
+  const newId=randomUUID()
+  for(let attempt=0;attempt<3;attempt++){
+   try{
     const file=await get(key,{access:'private',useCache:false})
     const docs=file?JSON.parse(await new Response(file.stream).text()):[]
+    if(file&&!file.blob?.etag)throw new Error('Missing storage version')
     const canSee=d=>d.owner===user||d.editors.includes(user)
     if(!path&&method==='GET'){
       return res.json(docs.filter(canSee).map(visible).sort((a,b)=>b.edited.localeCompare(a.edited)))
@@ -36,7 +39,8 @@ export default async function handler(req,res){
       const data=JSON.stringify(content)
       if(data.length>600000)return fail(413)
       if(method==='POST'&&!path){
-        doc={id:randomUUID(),owner:user,editors:[],revision:0}
+        if(docs.some(d=>d.id===newId))return res.status(201).json(visible(docs.find(d=>d.id===newId)))
+        doc={id:newId,owner:user,editors:[],revision:0}
         docs.push(doc)
       }else if(method==='PUT'&&id){
         if(!doc||!canSee(doc)||doc.revision!==revision)return fail(409)
@@ -48,8 +52,13 @@ export default async function handler(req,res){
     await put(key,json,{access:'private',addRandomSuffix:false,contentType:'application/json',
       ...(file?{allowOverwrite:true,ifMatch:file.blob.etag}:{})})
     return res.status(method==='POST'?201:200).json(section?null:visible(doc))
-  }catch(e){
-    console.error(e.name)
-    return fail(/Precondition|Conflict/.test(e.name)?409:503)
+   }catch(e){
+    const conflict=/Precondition|Conflict|412|etag mismatch/i.test(e.name+' '+e.message)
+    const code=conflict?'conflict':/rate|429/i.test(e.message)?'throttled':'storage'
+    console.error('workspace',method,code,e.constructor.name,attempt)
+    if(attempt===2)return fail(conflict?409:503)
+    // Reread the workspace and revalidate access/revision before retrying.
+    await new Promise(done=>setTimeout(done,600*(attempt+1)))
+   }
   }
 }
