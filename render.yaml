@@ -20,7 +20,9 @@ services:
       - key: PGPORT
         value: "5432"
       - key: PGDATABASE
-        value: paperdesk
+        fromDatabase:
+          name: paperdesk-db
+          property: database
       - key: PGUSER
         fromDatabase:
           name: paperdesk-db
