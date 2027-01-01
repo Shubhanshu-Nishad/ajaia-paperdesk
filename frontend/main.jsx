@@ -48,8 +48,7 @@ function App(){
     }catch{warn('This file could not be read. Choose a nonempty UTF-8 text file.')}
   }
   const tabs=[['All documents',Layers,docs],['My documents',Files,docs.filter(d=>d.owner===user)],
-    ['Shared with me',Users,docs.filter(d=>d.owner!==user)]]
-  if(filter==='Trash')tabs.push(['Trash',Trash,trash])
+    ['Shared with me',Users,docs.filter(d=>d.owner!==user)],['Trash',Trash,trash]]
   const shown=tabs.find(t=>t[0]===filter)[2].filter(d=>d.title.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):new Date(b.edited)-new Date(a.edited))
   if(active) return <React.Suspense fallback={<p className="empty">Opening document…</p>}><Editor key={active.id} user={user} doc={active} close={()=>{open(null);load()}}/></React.Suspense>
   return <>
