@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {EditorContent,useEditor,useEditorState} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import {Printer,Download,History,ArrowLeft,Save,Trash,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered,MessageSquare,Send,Trash2,Check} from 'lucide-react'
+import {Printer,Download,History,ArrowLeft,Save,Trash,Copy,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered,MessageSquare,Send,Trash2,Check} from 'lucide-react'
 import {api,comments,versions,people} from './api'
 import './editor.css'
 import Access from './Access'
@@ -79,12 +79,14 @@ export default function Editor({user,doc,close}){
     window.addEventListener('keydown',shortcut)
     return ()=>{window.removeEventListener('beforeunload',protect);window.removeEventListener('keydown',shortcut)}
   })
+  useEffect(()=>{if(!dirty||saving)return;const timer=setTimeout(()=>save(),1200);return()=>clearTimeout(timer)},[dirty,version.current])
   function leave(){if(!dirty||confirm('Discard unsaved edits?'))close()}
   useEffect(()=>{comments(user,doc.id).then(setCommentItems).catch(e=>warn(e.message));versions(user,doc.id).then(setHistory).catch(()=>{})},[user,doc.id])
   async function addComment(e){e.preventDefault();const text=comment.trim();if(!text)return;try{const next=await comments(user,doc.id,'POST','',{body:(suggestion?'[Suggestion] ':'')+text});setCommentItems(items=>[...items,next]);setComment('');setSuggestion(false)}catch(e){warn(e.message)}}
   async function restore(version){if(!confirm('Restore this saved version? Your current unsaved changes will be replaced.'))return;try{const saved=await api(user,'/'+doc.id,'PUT',{title:version.title,content:JSON.parse(version.content),revision:revision.current});editor.commands.setContent(JSON.parse(saved.content));setTitle(saved.title);revision.current=saved.revision;change(false);setHistory(await versions(user,doc.id))}catch(e){warn(e.message)}}
   async function acceptSuggestion(item){const text=item.body.replace(/^\[Suggestion\]\s*/,'');editor.chain().focus().insertContent(text).run();await removeComment(item.id);change(true)}
   async function deleteDocument(){if(!confirm(`Delete “${title}”? This cannot be undone.`))return;try{await api(user,'/'+doc.id,'DELETE');close()}catch(e){warn(e.message)}}
+  async function duplicateDocument(){try{await api(user,'','POST',{title:`Copy of ${title}`.slice(0,120),content:editor.getJSON()});close()}catch(e){warn(e.message)}}
   async function removeComment(id){try{await comments(user,doc.id,'DELETE',id);setCommentItems(items=>items.filter(item=>item.id!==id))}catch(e){warn(e.message)}}
   function exportDocument(format){
     const safe=(title.trim()||'document').replace(/[\\/:*?"<>|]/g,'-')
@@ -106,9 +108,10 @@ export default function Editor({user,doc,close}){
       <button className={showComments?'on':''} aria-pressed={showComments} title="Comments" aria-label="Comments" onClick={()=>setShowComments(!showComments)}><MessageSquare/>{commentItems.length>0&&<span className="comment-count">{commentItems.length}</span>}</button>
       <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>{error&&dirty?'Retry':'Save'}</button>
       {doc.owner===user&&<button className="danger" aria-label="Delete document" title="Delete document" onClick={deleteDocument}><Trash/></button>}
+      <button aria-label="Duplicate document" title="Duplicate document" onClick={duplicateDocument}><Copy/></button>
     </div></header>
     {editor&&<Toolbar editor={editor}/>}
-    {dirty&&doc.owner===user&&<div className="save-hint">Save to share your latest changes · Ctrl / ⌘ + S</div>}
+    {dirty&&doc.owner===user&&<div className="save-hint">Autosaving shortly · Ctrl / ⌘ + S to save now</div>}
     {error&&<div role="alert">{error}</div>}
     <div className={(showComments||showHistory)?'editor-layout with-comments':'editor-layout'}><div className="paper"><h1 className="print-title">{title}</h1><EditorContent editor={editor}/></div>
       {showHistory&&<aside className="comments history-panel" aria-label="Version history"><div className="comments-head"><div><b>Version history</b><small>Previous saved versions</small></div><span>{history.length}</span></div><div className="comment-list">{!history.length?<p className="comment-empty">No previous versions yet. Save an edit to create one.</p>:history.map(v=><article className="comment" key={v.id}><div className="comment-author"><b>Revision {v.revision}</b><time>{new Date(v.created).toLocaleString()}</time></div><p>{v.title}</p><button className="outline" onClick={()=>restore(v)}>Restore</button></article>)}</div></aside>}

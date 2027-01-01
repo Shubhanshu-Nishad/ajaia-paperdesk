@@ -9,7 +9,7 @@ const Editor=React.lazy(()=>import('./Editor'))
 function App(){
   const [user,setUser]=useState(()=>Object.hasOwn(people,localStorage.getItem('paper-user'))?localStorage.getItem('paper-user'):'maya')
   const [docs,setDocs]=useState([]), [filter,filterBy]=useState('All documents')
-  const [query,search]=useState(''), [active,open]=useState(null)
+  const [query,search]=useState(''), [sort,setSort]=useState('edited'), [active,open]=useState(null)
   const [busy,wait]=useState(false), [error,warn]=useState('')
   async function run(action){
     warn('');wait(true)
@@ -49,7 +49,7 @@ function App(){
   }
   const tabs=[['All documents',Layers,docs],['My documents',Files,docs.filter(d=>d.owner===user)],
     ['Shared with me',Users,docs.filter(d=>d.owner!==user)]]
-  const shown=tabs.find(t=>t[0]===filter)[2].filter(d=>d.title.toLowerCase().includes(query.toLowerCase()))
+  const shown=tabs.find(t=>t[0]===filter)[2].filter(d=>d.title.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):new Date(b.edited)-new Date(a.edited))
   if(active) return <React.Suspense fallback={<p className="empty">Opening document…</p>}><Editor key={active.id} user={user} doc={active} close={()=>{open(null);load()}}/></React.Suspense>
   return <>
     <header><div className="wrap row">
@@ -72,6 +72,7 @@ function App(){
       <div className="row tools"><nav aria-label="Document filters">{tabs.map(([label,Icon,list])=>
         <button key={label} aria-pressed={filter===label} onClick={()=>filterBy(label)}><Icon/>{label}<em>{list.length}</em></button>)}</nav>
         <label className="search"><Search/><input type="search" placeholder="Search by title" aria-label="Search by title" value={query} onChange={e=>search(e.target.value)}/></label>
+        <select aria-label="Sort documents" value={sort} onChange={e=>setSort(e.target.value)}><option value="edited">Recently edited</option><option value="title">Title A–Z</option></select>
         <button title="Refresh" aria-label="Refresh" disabled={busy} onClick={()=>load()}><RefreshCw/></button>
       </div>
       {error&&<p role="alert">{error} <button onClick={()=>load()}>Retry</button></p>}
