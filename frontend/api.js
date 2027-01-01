@@ -1,8 +1,8 @@
 export const people = {maya:'Maya Chen', leo:'Leo Park', nina:'Nina Shah'}
 export const blank = {type:'doc',content:[{type:'paragraph'}]}
-export const base = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(/\/$/,'')
+export const base = (import.meta.env.VITE_API_URL || (import.meta.env.DEV?'http://localhost:8080':'')).replace(/\/$/,'')
 export async function api(user, path='', method='GET', data) {
-  const response = await fetch(base+'/api/documents'+path,{
+  const response = await fetch((base?base+'/api/documents'+path:'/api/store?path='+encodeURIComponent(path)),{
     method, headers:{'X-User':user,'Content-Type':'application/json'},
     body:data && JSON.stringify(data), cache:'no-store'
   })
