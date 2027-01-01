@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {EditorContent,useEditor,useEditorState} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import {Printer,Download,History,ArrowLeft,Save,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered,MessageSquare,Send,Trash2,Check} from 'lucide-react'
+import {Printer,Download,History,ArrowLeft,Save,Trash,Undo2,Redo2,Bold,Italic,Underline,Heading1,Heading2,List,ListOrdered,MessageSquare,Send,Trash2,Check} from 'lucide-react'
 import {api,comments,versions,people} from './api'
 import './editor.css'
 import Access from './Access'
@@ -84,6 +84,7 @@ export default function Editor({user,doc,close}){
   async function addComment(e){e.preventDefault();const text=comment.trim();if(!text)return;try{const next=await comments(user,doc.id,'POST','',{body:(suggestion?'[Suggestion] ':'')+text});setCommentItems(items=>[...items,next]);setComment('');setSuggestion(false)}catch(e){warn(e.message)}}
   async function restore(version){if(!confirm('Restore this saved version? Your current unsaved changes will be replaced.'))return;try{const saved=await api(user,'/'+doc.id,'PUT',{title:version.title,content:JSON.parse(version.content),revision:revision.current});editor.commands.setContent(JSON.parse(saved.content));setTitle(saved.title);revision.current=saved.revision;change(false);setHistory(await versions(user,doc.id))}catch(e){warn(e.message)}}
   async function acceptSuggestion(item){const text=item.body.replace(/^\[Suggestion\]\s*/,'');editor.chain().focus().insertContent(text).run();await removeComment(item.id);change(true)}
+  async function deleteDocument(){if(!confirm(`Delete “${title}”? This cannot be undone.`))return;try{await api(user,'/'+doc.id,'DELETE');close()}catch(e){warn(e.message)}}
   async function removeComment(id){try{await comments(user,doc.id,'DELETE',id);setCommentItems(items=>items.filter(item=>item.id!==id))}catch(e){warn(e.message)}}
   function exportDocument(format){
     const safe=(title.trim()||'document').replace(/[\\/:*?"<>|]/g,'-')
@@ -104,6 +105,7 @@ export default function Editor({user,doc,close}){
       <div className="export-actions"><button aria-label="Export document" title="Export document"><Download/></button><div className="export-menu"><button onClick={()=>exportDocument('txt')}>Download .txt</button><button onClick={()=>exportDocument('json')}>Download .json</button><button onClick={()=>exportDocument('md')}>Download Markdown</button></div></div>
       <button className={showComments?'on':''} aria-pressed={showComments} title="Comments" aria-label="Comments" onClick={()=>setShowComments(!showComments)}><MessageSquare/>{commentItems.length>0&&<span className="comment-count">{commentItems.length}</span>}</button>
       <button className="primary" disabled={!dirty||saving} onClick={save}><Save/>{error&&dirty?'Retry':'Save'}</button>
+      {doc.owner===user&&<button className="danger" aria-label="Delete document" title="Delete document" onClick={deleteDocument}><Trash/></button>}
     </div></header>
     {editor&&<Toolbar editor={editor}/>}
     {dirty&&doc.owner===user&&<div className="save-hint">Save to share your latest changes · Ctrl / ⌘ + S</div>}

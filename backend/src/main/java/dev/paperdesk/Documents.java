@@ -85,6 +85,13 @@ class Documents {
             .query(Document.class).optional().orElseThrow(() -> new ResponseStatusException(CONFLICT));
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(NO_CONTENT)
+    void delete(@RequestHeader("X-User") User user, @PathVariable UUID id) {
+        requireOwner(id,user);
+        db.sql("delete from documents where id=?").param(id).update();
+    }
+
     @GetMapping("/{id}/versions")
     List<Version> versions(@RequestHeader("X-User") User user, @PathVariable UUID id) {
         canRead(id,user);
