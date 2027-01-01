@@ -6,6 +6,7 @@ create table if not exists documents (
   revision integer not null default 1,
   edited timestamptz not null default now()
 );
+alter table documents add column if not exists deleted_at timestamptz;
 create index if not exists documents_owner on documents(owner, edited desc);
 create table if not exists grants_doc (
   document uuid references documents(id) on delete cascade,

@@ -62,7 +62,7 @@ class Documents {
 
     @GetMapping
     List<Document> list(@RequestHeader("X-User") User user) {
-        return db.sql("select * from documents where owner=? or id in (select document from grants_doc where recipient=?) order by edited desc")
+        return db.sql("select * from documents where deleted_at is null and (owner=? or id in (select document from grants_doc where recipient=?)) order by edited desc")
             .params(user.name(),user.name()).query(Document.class).list();
     }
 
@@ -89,7 +89,27 @@ class Documents {
     @ResponseStatus(NO_CONTENT)
     void delete(@RequestHeader("X-User") User user, @PathVariable UUID id) {
         requireOwner(id,user);
-        db.sql("delete from documents where id=?").param(id).update();
+        db.sql("update documents set deleted_at=now() where id=?").param(id).update();
+    }
+
+    @GetMapping("/trash")
+    List<Document> trash(@RequestHeader("X-User") User user) {
+        return db.sql("select * from documents where owner=? and deleted_at is not null order by deleted_at desc")
+            .param(user.name()).query(Document.class).list();
+    }
+
+    @PutMapping("/{id}/restore")
+    Document restore(@RequestHeader("X-User") User user, @PathVariable UUID id) {
+        requireOwner(id,user);
+        return db.sql("update documents set deleted_at=null, edited=now() where id=? returning *")
+            .param(id).query(Document.class).single();
+    }
+
+    @DeleteMapping("/{id}/permanent")
+    @ResponseStatus(NO_CONTENT)
+    void permanent(@RequestHeader("X-User") User user, @PathVariable UUID id) {
+        requireOwner(id,user);
+        db.sql("delete from documents where id=? and deleted_at is not null").param(id).update();
     }
 
     @GetMapping("/{id}/versions")
